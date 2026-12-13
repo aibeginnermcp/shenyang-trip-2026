@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>沈阳 4天3晚跨年滑雪（同行分享版）</title>
+<link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/leaflet/1.9.4/leaflet.min.css" onerror="this.onerror=null;this.href='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css'" />
+<style>
+  :root {
+    --bg: #F6F7F9;
+    --surface: #FFFFFF;
+    --surface-soft: #F1F3F6;
+    --text: #1B212A;
+    --text-sec: #5A6472;
+    --text-muted: #8C95A4;
+    --border: #E6E9EF;
+    --accent: #3F5E7D;
+    --accent-soft: #EDF2F7;
+    --green: #2F7A59;
+    --green-soft: #EAF5EF;
+    --amber: #A66524;
+    --amber-soft: #FDF3E7;
+    --purple: #785B7B;
+    --purple-soft: #F4EFF5;
+    --radius-lg: 18px;
+    --radius-md: 13px;
+    --radius-sm: 8px;
+    --shadow-sm: 0 2px 10px rgba(20, 30, 45, 0.04);
+    --shadow-md: 0 8px 28px rgba(20, 30, 45, 0.08);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg); color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* App Split Layout (PiTravel Desktop + Mobile Sheet) */
+  .app-shell {
+    display: flex;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+  }
+
+  .left-panel {
+    width: 490px;
+    min-width: 440px;
+    max-width: 540px;
+    height: 100vh;
+    background: var(--bg);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 20;
+    position: relative;
+  }
+
+  .right-map-wrap {
+    flex: 1;
+    height: 100vh;
+    position: relative;
+    background: #E9EDF2;
+  }
+
+  #map {
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+  }
+
+  /* Low-saturation Clean Fit filter on map tiles */
+  .leaflet-tile-pane {
+    filter: saturate(0.48) contrast(0.97) brightness(1.03);
+  }
+
+  /* Header */
+  .trip-header {
+    background: var(--surface);
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .brand-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  .brand-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .header-actions {
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .icon-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-sec);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+  }
+  .icon-btn:hover { background: var(--surface-soft); color: var(--text); }
+
+  .trip-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+    color: var(--text);
+  }
+
+  .trip-sub {
+    margin: 5px 0 11px;
+    font-size: 12.5px;
+    color: var(--text-sec);
+    line-height: 1.45;
+  }
+
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .meta-pill {
+    font-size: 11.5px;
+    color: var(--text-sec);
+    background: var(--surface-soft);
+    padding: 4px 9px;
+    border-radius: 7px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+  .meta-pill.booked {
+    background: var(--green-soft);
+    color: var(--green);
+  }
+  .meta-pill.style-pill {
+    background: #F3F1ED;
+    color: #5E564C;
+  }
+
+  /* Main Navigation Tabs */
+  .nav-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: var(--surface);
+    padding: 0 14px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .nav-tab {
+    border: none;
+    background: transparent;
+    padding: 11px 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    cursor: pointer;
+    position: relative;
+    transition: color 0.16s;
+  }
+  .nav-tab.active {
+    color: var(--text);
+  }
+  .nav-tab.active::after {
+    content: "";
+    position: absolute;
+    left: 22%;
+    right: 22%;
+    bottom: 0;
+    height: 2.5px;
+    background: var(--text);
+    border-radius: 2px 2px 0 0;
+  }
+
+  /* Day Filter Pills Bar */
+  .day-bar {
+    display: flex;
+    gap: 7px;
+    padding: 11px 16px;
+    overflow-x: auto;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+    scrollbar-width: none;
+  }
+  .day-bar::-webkit-scrollbar { display: none; }
+
+  .day-pill {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-sec);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.16s ease;
+    font-variant-numeric: tabular-nums;
+  }
+  .day-pill .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+  }
+  .day-pill.active {
+    background: var(--text);
+    color: #FFFFFF;
+    border-color: var(--text);
+    box-shadow: 0 3px 10px rgba(27, 33, 42, 0.16);
+  }
+  .day-pill.active .dot {
+    box-shadow: 0 0 0 1.5px rgba(255,255,255,0.65);
+  }
+
+  /* Scroll Area */
+  .panel-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 16px 36px;
+    scroll-behavior: smooth;
+  }
+
+  .view-section { display: none; }
+  .view-section.active { display: block; }
+
+  /* Day Section Header */
+  .day-block {
+    margin-bottom: 22px;
+  }
+
+  .day-banner {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    margin-bottom: 12px;
+    border: 1px solid rgba(0,0,0,0.04);
+  }
+
+  .day-banner-left {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .day-tag-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .day-badge {
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 6px;
+    letter-spacing: 0.03em;
+  }
+
+  .day-date-text {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-sec);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .day-title-text {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 2px;
+  }
+
+  .day-weather {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-sec);
+    background: rgba(255,255,255,0.78);
+    padding: 4px 8px;
+    border-radius: 8px;
+    white-space: nowrap;
+  }
+
+  /* Stop Card (PiTravel Timeline Card) */
+  .stop-wrapper {
+    position: relative;
+  }
+
+  .stop-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 13px 14px;
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  }
+  .stop-card:hover {
+    border-color: #CBD3DF;
+    box-shadow: 0 5px 18px rgba(20, 30, 45, 0.07);
+  }
+  .stop-card.focused {
+    border-color: var(--text);
+    box-shadow: 0 0 0 2px rgba(27, 33, 42, 0.1), var(--shadow-md);
+  }
+
+  .stop-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+  }
+
+  .pin-num {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+    font-variant-numeric: tabular-nums;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.14);
+  }
+
+  .stop-main {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .stop-meta-top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+
+  .stop-time {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cat-tag {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 5px;
+    color: #fff;
+  }
+
+  .status-pill {
+    font-size: 10.5px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 5px;
+    margin-left: auto;
+  }
+  .status-booked { background: var(--green-soft); color: var(--green); }
+  .status-todo { background: var(--amber-soft); color: var(--amber); }
+  .status-highlight { background: #E9F2F7; color: #24607E; }
+  .status-optional { background: var(--purple-soft); color: var(--purple); }
+  .status-info { background: var(--surface-soft); color: var(--text-sec); }
+
+  .stop-name {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.35;
+    margin-bottom: 3px;
+  }
+
+  .stop-addr {
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  .stop-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 9px;
+    padding-top: 8px;
+    border-top: 1px dashed #ECEFF4;
+  }
+
+  .stop-cost {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-sec);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stop-btns {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mini-link {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--accent-soft);
+    padding: 4px 9px;
+    border-radius: 7px;
+    text-decoration: none;
+    border: none;
+    cursor: pointer;
+  }
+  .mini-link:hover { opacity: 0.85; }
+
+  .mini-toggle {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-sec);
+    background: var(--surface-soft);
+    padding: 4px 9px;
+    border-radius: 7px;
+    border: none;
+    cursor: pointer;
+  }
+
+  .stop-notes {
+    margin-top: 9px;
+    padding: 10px 11px;
+    background: #F8F9FB;
+    border-radius: 9px;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--text-sec);
+    display: none;
+  }
+  .stop-card.expanded .stop-notes {
+    display: block;
+  }
+  .stop-notes ul {
+    margin: 0;
+    padding-left: 16px;
+  }
+  .stop-notes li {
+    margin-bottom: 4px;
+  }
+  .stop-notes li:last-child { margin-bottom: 0; }
+
+  /* Transit Connector between stops */
+  .transit-row {
+    display: flex;
+    align-items: center;
+    padding: 6px 0 6px 26px;
+    position: relative;
+  }
+  .transit-row::before {
+    content: "";
+    position: absolute;
+    left: 26px;
+    top: 0;
+    bottom: 0;
+    width: 1.5px;
+    background: repeating-linear-gradient(
+      to bottom,
+      #CBD2DD 0, #CBD2DD 4px,
+      transparent 4px, transparent 8px
+    );
+  }
+  .transit-pill {
+    margin-left: 16px;
+    font-size: 11.5px;
+    color: var(--text-sec);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 3px 10px;
+    border-radius: 999px;
+    line-height: 1.4;
+  }
+
+  /* Flights / Hotel / Transport Cards */
+  .info-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 15px 16px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow-sm);
+  }
+  .info-card-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 10px;
+  }
+  .flight-grid {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: #F8F9FB;
+    border-radius: 10px;
+    margin-bottom: 8px;
+  }
+  .flight-time {
+    font-size: 20px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .flight-airport {
+    font-size: 12px;
+    color: var(--text-sec);
+    margin-top: 2px;
+  }
+  .flight-mid {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .flight-line {
+    height: 1.5px;
+    width: 72px;
+    background: #CBD2DD;
+    margin: 4px auto;
+    position: relative;
+  }
+  .flight-line::after {
+    content: "✈";
+    position: absolute;
+    right: -4px;
+    top: -8px;
+    font-size: 11px;
+    color: var(--accent);
+  }
+
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .compare-box {
+    background: #F8F9FB;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .compare-box strong {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 4px;
+    color: var(--text);
+  }
+  .price-emph {
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 13.5px;
+    margin: 4px 0;
+  }
+
+  /* Budget View */
+  .budget-hero {
+    background: linear-gradient(135deg, #24303F 0%, #3A4F66 100%);
+    color: #fff;
+    border-radius: var(--radius-lg);
+    padding: 18px 20px;
+    margin-bottom: 14px;
+  }
+  .budget-hero-label {
+    font-size: 12px;
+    opacity: 0.8;
+  }
+  .budget-hero-num {
+    font-size: 32px;
+    font-weight: 700;
+    margin: 4px 0 6px;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+  .budget-hero-sub {
+    font-size: 12px;
+    opacity: 0.85;
+    line-height: 1.45;
+  }
+  .budget-bar-wrap {
+    display: flex;
+    height: 10px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--surface-soft);
+    margin: 12px 0 14px;
+    gap: 2px;
+  }
+  .budget-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid #EEF1F5;
+  }
+  .budget-row:last-child { border-bottom: none; }
+  .budget-dot {
+    width: 10px; height: 10px; border-radius: 3px;
+    margin-top: 4px; flex-shrink: 0;
+  }
+  .budget-amt {
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Checklist & Reminders */
+  .progress-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    margin-bottom: 12px;
+  }
+  .progress-track {
+    height: 8px;
+    background: var(--surface-soft);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+  .progress-fill {
+    height: 100%;
+    background: var(--green);
+    width: 0%;
+    transition: width 0.25s ease;
+    border-radius: 999px;
+  }
+  .reminder-item {
+    border-left: 3px solid var(--accent);
+    background: var(--surface);
+    border-radius: 0 10px 10px 0;
+    padding: 11px 13px;
+    margin-bottom: 10px;
+    border-top: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .reminder-item.urgent {
+    border-left-color: #C06C52;
+  }
+  .reminder-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .countdown-chip {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--amber-soft);
+    color: var(--amber);
+    font-variant-numeric: tabular-nums;
+  }
+  .check-group {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 13px 14px;
+    margin-bottom: 12px;
+  }
+  .check-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13.5px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 7px 0;
+    border-top: 1px solid #F2F4F7;
+    cursor: pointer;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .check-item input {
+    margin-top: 3px;
+    width: 16px;
+    height: 16px;
+    accent-color: var(--text);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .check-item.done span {
+    text-decoration: line-through;
+    color: var(--text-muted);
+  }
+
+  /* Floating Map Controls (PiTravel Style) */
+  .map-overlay-top {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    right: 16px;
+    z-index: 450;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+    gap: 10px;
+  }
+  .map-chip {
+    pointer-events: auto;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(27, 33, 42, 0.08);
+    box-shadow: var(--shadow-md);
+    padding: 7px 13px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .map-btn {
+    pointer-events: auto;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(27, 33, 42, 0.08);
+    box-shadow: var(--shadow-md);
+    padding: 7px 13px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .map-btn:hover { background: #fff; }
+
+  /* Custom Leaflet Marker */
+  .custom-pin {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 50% 50% 50% 0;
+    transform: rotate(-45deg);
+    color: #fff;
+    font-weight: 700;
+    font-size: 12px;
+    border: 2.5px solid #fff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    transition: transform 0.18s ease;
+  }
+  .custom-pin span {
+    transform: rotate(45deg);
+    display: block;
+    font-variant-numeric: tabular-nums;
+  }
+  .custom-pin.active {
+    transform: rotate(-45deg) scale(1.22);
+    z-index: 999 !important;
+  }
+
+  .leaflet-popup-content-wrapper {
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(20, 30, 45, 0.16);
+    padding: 2px;
+  }
+  .popup-box {
+    min-width: 190px;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  }
+  .popup-day {
+    font-size: 11px;
+    font-weight: 700;
+    margin-bottom: 3px;
+  }
+  .popup-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 3px;
+  }
+  .popup-sub {
+    font-size: 11.5px;
+    color: var(--text-sec);
+    margin-bottom: 8px;
+  }
+  .popup-nav {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #fff !important;
+    background: var(--text);
+    padding: 4px 10px;
+    border-radius: 7px;
+    text-decoration: none;
+  }
+
+  /* Offline SVG fallback map if Leaflet CDN unreachable */
+  .offline-map {
+    display: none;
+    width: 100%;
+    height: 100%;
+    background: #EEF1F5;
+    padding: 24px;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    color: var(--text-sec);
+    text-align: center;
+  }
+  .offline-map svg {
+    width: 100%;
+    max-width: 640px;
+    height: auto;
+    background: #fff;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-md);
+  }
+
+  .mobile-map-toggle { display: none; }
+
+  /* Mobile Responsive (PiTravel H5 / WeChat Share Sheet Style) */
+  @media (max-width: 960px) {
+    .app-shell {
+      flex-direction: column-reverse;
+      height: 100dvh;
+    }
+    .right-map-wrap {
+      width: 100%;
+      height: 36dvh;
+      flex: none;
+      transition: height 0.25s ease;
+    }
+    .right-map-wrap.expanded {
+      height: 62dvh;
+    }
+    .left-panel {
+      width: 100%;
+      min-width: 0;
+      max-width: none;
+      flex: 1;
+      height: auto;
+      border-right: none;
+      border-radius: 20px 20px 0 0;
+      margin-top: -16px;
+      box-shadow: 0 -6px 24px rgba(20, 30, 45, 0.1);
+      overflow: hidden;
+    }
+    .trip-header {
+      padding: 14px 16px 11px;
+    }
+    .trip-title { font-size: 17.5px; }
+    .mobile-map-toggle { display: inline-flex; }
+    .compare-grid { grid-template-columns: 1fr; }
+  }
+
+  @media print {
+    .app-shell { display: block; height: auto; overflow: visible; }
+    .right-map-wrap, .nav-tabs, .day-bar, .header-actions { display: none !important; }
+    .left-panel { width: 100%; max-width: none; height: auto; border: none; }
+    .panel-scroll { overflow: visible; padding: 0; }
+    .view-section { display: block !important; margin-bottom: 24px; }
+    .stop-notes { display: block !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <!-- LEFT: PiTravel Itinerary & Tools Panel -->
+  <aside class="left-panel">
+    <header class="trip-header">
+      <div class="header-top">
+        <div class="brand-pill"><span class="brand-dot"></span>同行分享版</div>
+        <div class="header-actions">
+          <button class="icon-btn" onclick="window.print()">打印 / 存PDF</button>
+        </div>
+      </div>
+      <h1 class="trip-title">沈阳 4天3晚 · 跨年滑雪之旅</h1>
+      <p class="trip-sub">2026.12.30 周三 – 2027.01.02 周六 · 杭州出发 · 2人同行 AA · 共同行程版</p>
+      <div class="meta-row">
+        <div class="meta-pill booked">✅ 机票 · 西塔亚朵 · 接机已订</div>
+        <div class="meta-pill">预算 AA 约 ¥4,199/人</div>
+        <div class="meta-pill style-pill">滑雪 · 温泉跨年 · 西塔烤肉</div>
+      </div>
+    </header>
+
+    <nav class="nav-tabs" role="tablist">
+      <button class="nav-tab active" data-tab="itinerary">行程路线</button>
+      <button class="nav-tab" data-tab="bookings">机酒交通</button>
+      <button class="nav-tab" data-tab="budget">预算账单</button>
+      <button class="nav-tab" data-tab="checklist">行前清单</button>
+    </nav>
+
+    <div class="day-bar" id="dayBar"></div>
+
+    <main class="panel-scroll" id="panelScroll">
+      <!-- TAB 1: ITINERARY -->
+      <section class="view-section active" id="view-itinerary"></section>
+
+      <!-- TAB 2: BOOKINGS & TRANSPORT -->
+      <section class="view-section" id="view-bookings">
+        <div class="info-card">
+          <div class="info-card-title">
+            <span>✈️ 往返航班（已出票）</span>
+            <span class="status-pill status-booked">✅ 已预订</span>
+          </div>
+          <div style="font-size:12px;font-weight:700;color:var(--accent);margin-bottom:6px;">去程 · 12/30（周三）河北航 NS6049</div>
+          <div class="flight-grid">
+            <div>
+              <div class="flight-time">08:00</div>
+              <div class="flight-airport">杭州萧山 T3</div>
+            </div>
+            <div class="flight-mid">
+              <div>2h40m</div>
+              <div class="flight-line"></div>
+              <div>直飞</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="flight-time">10:40</div>
+              <div class="flight-airport">沈阳桃仙 T3</div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:var(--text-sec);margin-bottom:14px;">📌 建议 06:30 前抵达萧山 T3 办理值机安检</div>
+
+          <div style="font-size:12px;font-weight:700;color:#5E7A65;margin-bottom:6px;">返程 · 01/02（周六）厦航 MF8088 · 含托运</div>
+          <div class="flight-grid">
+            <div>
+              <div class="flight-time">14:45</div>
+              <div class="flight-airport">沈阳桃仙 T3</div>
+            </div>
+            <div class="flight-mid">
+              <div>2h45m</div>
+              <div class="flight-line"></div>
+              <div>含托运行李</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="flight-time">17:30</div>
+              <div class="flight-airport">杭州萧山 T3</div>
+            </div>
+          </div>
+          <div style="font-size:12px;color:var(--text-sec);">📌 12:45 从辽宁省博物馆旁打车 15min 直达桃仙 T3，不用提前订送机；01/03 周日在家休整。</div>
+        </div>
+
+        <div class="info-card">
+          <div class="info-card-title">
+            <span>🏨 住宿 & 接机</span>
+            <span class="status-pill status-booked">✅ 已预订</span>
+          </div>
+          <div style="font-size:14px;font-weight:700;margin-bottom:4px;">沈阳西塔美食街网红墙亚朵酒店</div>
+          <div style="font-size:12.5px;color:var(--text-sec);line-height:1.55;margin-bottom:10px;">
+            📍 和平区西塔街 6 号 · 12/30–01/02 连住 3 晚（AA 约 <strong>¥660/人</strong>）<br/>
+            ✨ 下楼即西塔烤肉 & 韩国超市，去老北市仅 8 分钟车程。
+          </div>
+          <div style="padding:10px 12px;background:#F8F9FB;border-radius:9px;font-size:12.5px;color:var(--text-sec);">
+            🚗 <strong>12/30 沈阳接机已订</strong>：桃仙 T3 → 西塔亚朵（整车 ¥46，<strong>AA ¥23/人</strong>）
+          </div>
+        </div>
+
+        <div class="info-card">
+          <div class="info-card-title">
+            <span>🚙 12/31–01/01 滑雪温泉交通待定</span>
+            <span class="status-pill status-todo">待二选一</span>
+          </div>
+          <div style="font-size:12.5px;color:var(--text-sec);line-height:1.5;">
+            覆盖时段：<strong>12/31 08:00 → 01/01 15:00</strong>（串联东北亚滑雪场、清河半岛温泉、小河沿早市、D3 冰雪二选一）
+          </div>
+          <div class="compare-grid">
+            <div class="compare-box">
+              <strong>方案 A · 一嗨 / 神州租车 2 天</strong>
+              <div class="price-emph">AA 约 ¥255–390 / 人</div>
+              <div>优点：跨年泡完温泉随时走、装雪具与换洗衣物最自由。<br/>注意：北方冬季路面可能有暗冰，选带雪地胎车型更稳。</div>
+            </div>
+            <div class="compare-box">
+              <strong>方案 B · 打车加司机微信约往返</strong>
+              <div class="price-emph">AA 约 ¥180–230 / 人</div>
+              <div>优点：更省钱且不用雪地开车，泡完温泉直接车里补觉。<br/>注意：跨年夜凌晨返程建议提前跟司机敲定价格与等待时间。</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: BUDGET -->
+      <section class="view-section" id="view-budget"></section>
+
+      <!-- TAB 4: CHECKLIST & REMINDERS -->
+      <section class="view-section" id="view-checklist"></section>
+    </main>
+  </aside>
+
+  <!-- RIGHT: Interactive Route Map -->
+  <section class="right-map-wrap" id="mapWrap">
+    <div class="map-overlay-top">
+      <div class="map-chip" id="mapStatusChip">📍 沈阳全景 · 4天路线</div>
+      <div style="display:flex;gap:8px;">
+        <button class="map-btn" id="fitBoundsBtn">全景复位</button>
+        <button class="map-btn mobile-map-toggle" id="toggleMapSizeBtn">展开地图</button>
+      </div>
+    </div>
+    <div id="map"></div>
+    <div class="offline-map" id="offlineMap">
+      <div style="font-size:14px;font-weight:700;margin-bottom:6px;">沈阳路线示意地图（离线兜底视图）</div>
+      <div style="font-size:12px;margin-bottom:14px;">联网打开时自动加载高德交互式地图，当前为离线矢量路线概览</div>
+      <svg id="offlineSvg" viewBox="0 0 600 420"></svg>
+    </div>
+  </section>
+</div>
+
+<script id="trip-data" type="application/json">{"mode": "friend", "storageKey": "joey_sy_2026_friend_v1", "days": [{"id": "D1", "date": "12/30", "weekday": "周三", "title": "落地盛京 · 古城与老北市夜景", "color": "#4A6A8A", "bg": "#EEF3F8", "weather": "-14°C ~ -4°C 晴", "summary": "萧山飞桃仙 → 西塔亚朵放行李 → 故宫/帅府/中街 → 休整逛街 → 老北市夜景"}, {"id": "D2", "date": "12/31", "weekday": "周四 · 跨年", "title": "东北亚初滑 · 室外温泉跨年", "color": "#3A7D7C", "bg": "#EBF4F4", "weather": "-16°C ~ -5°C 晴冷", "summary": "东北亚国际滑雪场新手学双板（1v2教练）→ 清河半岛室外温泉洗浴跨年"}, {"id": "D3", "date": "01/01", "weekday": "周五 · 元旦", "title": "小河沿早市 · 冰雪二选一 · 西塔烤肉", "color": "#B06A4C", "bg": "#F7EFEA", "weather": "-15°C ~ -4°C 多云", "summary": "小河沿早市 → 冰雪二选一 → 西塔午休逛街 → 西塔烤肉+韩超"}, {"id": "D4", "date": "01/02", "weekday": "周六", "title": "辽宁省博物馆 · 零折返返杭", "color": "#5E7A65", "bg": "#EEF3EF", "weather": "-13°C ~ -3°C 晴", "summary": "退房带箱 → 辽博免费寄箱看展 → 旁吃午饭 → 15min直达桃仙T3飞杭州"}], "stops": [{"id": "d1-1", "day": "D1", "time": "08:00 - 10:40", "name": "沈阳桃仙国际机场 T3", "category": "航班", "catColor": "#4A6A8A", "address": "沈阳市浑南区桃仙街道 · 河北航 NS6049 落地", "lat": 41.6398, "lng": 123.4926, "status": "已订", "statusType": "booked", "cost": "接机 AA ¥23", "transit": "🚗 已订专车接机 · 约 35–40min（整车 ¥46，AA ¥23/人）", "amapKeyword": "沈阳桃仙国际机场T3航站楼", "audience": "both", "notes": ["去程：12/30 河北航 NS6049（08:00 杭州萧山 T3 → 10:40 沈阳桃仙 T3）。", "落地已订好接机专车直达西塔亚朵（整车 ¥46，AA ¥23/人），不用排队等出租。", "建议随身带好帽子、手套和羽绒服，落地直接进入零下模式。"]}, {"id": "d1-2", "day": "D1", "time": "11:30", "name": "沈阳西塔美食街网红墙亚朵酒店", "category": "酒店", "catColor": "#6B5B95", "address": "和平区西塔街 6 号 · 连住 3 晚", "lat": 41.8058, "lng": 123.4048, "status": "已订", "statusType": "booked", "cost": "AA 约¥660/人", "transit": "🚕 打车约 10–15min 去吃午饭", "amapKeyword": "沈阳西塔美食街网红墙亚朵酒店", "audience": "both", "notes": ["12/30–01/02 连住 3 晚（AA 约 ¥660/人），位置在和平区西塔街 6 号核心区。", "先放行李轻装出行，晚上回西塔觅食超方便。"]}, {"id": "d1-3", "day": "D1", "time": "12:15", "name": "午餐：老四季抻面 / 铁锅炖", "category": "美食", "catColor": "#C06C52", "address": "沈阳本地老牌面馆或东北铁锅炖（顺路故宫方向）", "lat": 41.8002, "lng": 123.431, "status": "现场吃", "statusType": "info", "cost": "AA 约¥40–80", "transit": "🚕 打车/地铁约 12min → 沈阳故宫", "amapKeyword": "老四季抻面馆 沈阳", "audience": "both", "notes": ["落地第一顿热乎东北味：快手选「老四季抻面+鸡架」（性价比超高），想吃硬菜选「铁锅炖」。", "建议 13:30 前吃完，留足白天光线拍红墙故宫。"]}, {"id": "d1-4", "day": "D1", "time": "13:45", "name": "沈阳故宫", "category": "景点", "catColor": "#A84A4A", "address": "沈河区沈阳路 171 号", "lat": 41.7965, "lng": 123.4556, "status": "12/25 买票", "statusType": "todo", "cost": "门票 ¥50", "transit": "🚶 步行约 8min → 张学良旧居", "amapKeyword": "沈阳故宫博物院", "audience": "both", "notes": ["⏰ 提前在官方公众号买好 12/30 门票（约 ¥50）。", "下午斜阳打在红墙琉璃瓦上最出片，游览约 1.5 小时。"]}, {"id": "d1-5", "day": "D1", "time": "15:30", "name": "张学良旧居（张氏帅府）", "category": "景点", "catColor": "#A84A4A", "address": "沈河区朝阳街少帅府巷 46 号", "lat": 41.7922, "lng": 123.458, "status": "12/25 买票", "statusType": "todo", "cost": "门票约 ¥48", "transit": "🚶 步行约 10min → 中街", "amapKeyword": "张学良旧居陈列馆", "audience": "both", "notes": ["离故宫步行仅几分钟，中西合璧大青楼与赵一荻故居很有民国质感。", "注意冬季闭馆较早，建议 15:30 左右准时入场。"]}, {"id": "d1-6", "day": "D1", "time": "17:00", "name": "中街吃雪糕 + 东北菜晚餐", "category": "美食", "catColor": "#C06C52", "address": "沈河区中街步行街", "lat": 41.8015, "lng": 123.4628, "status": "必吃体验", "statusType": "info", "cost": "AA 约¥80–110", "amapKeyword": "沈阳中街步行街", "audience": "both", "notes": ["打卡东北冬季仪式感：在中街吃一根地道「中街冰点」雪糕！", "晚餐安排正宗东北菜（锅包肉、地三鲜、酸菜白肉等），吃饱喝足不怕冷。"], "transit": "🚕 饭后逛中街或回酒店小憩，21:00 前去老北市汇合"}, {"id": "d1-7-friend", "day": "D1", "time": "19:30 - 20:45", "name": "自由休整 / 中街或西塔逛街", "category": "休闲", "catColor": "#7B8794", "address": "中街商圈或回西塔亚朵小憩充电", "lat": 41.8058, "lng": 123.4048, "status": "自由时段", "statusType": "info", "cost": "—", "transit": "🚕 20:45 出发，约 10min → 老北市汇合", "amapKeyword": "沈阳西塔美食街", "audience": "friend", "notes": ["早班机赶路辛苦，这段时间可自由在中街逛逛、喝杯热饮，或先回酒店休整加件保暖衣。", "21:00 左右在老北市景区碰头看夜景。"]}, {"id": "d1-8", "day": "D1", "time": "21:00", "name": "老北市夜景", "category": "景点", "catColor": "#4A6A8A", "address": "和平区皇寺路 · 离西塔亚朵仅 8min 车程", "lat": 41.8074, "lng": 123.4324, "status": "免费开放", "statusType": "info", "cost": "免费", "transit": "🚕 打车约 8min 回西塔亚朵酒店休息", "amapKeyword": "沈阳老北市景区", "audience": "both", "notes": ["沈阳夜游天花板之一，灯火氛围感拉满，逛完打车不到 10 分钟就能回酒店休息，为明天滑雪养精蓄锐。"]}, {"id": "d2-1", "day": "D2", "time": "09:30 - 15:40", "name": "东北亚国际滑雪场（新手双板）", "category": "滑雪", "catColor": "#3A7D7C", "address": "沈北新区马刚乡沈阳国家森林公园内", "lat": 41.9715, "lng": 123.635, "status": "核心重头戏", "statusType": "highlight", "cost": "雪票+1v2教练+租雪服", "transit": "🚗 车程仅 25min → 清河半岛温泉跨年", "amapKeyword": "沈阳东北亚国际滑雪场", "audience": "both", "notes": ["新手友好雪场！2人合请官方 1v2 双板教练 2 小时，学会犁式刹车和转弯后下午就能畅滑初级道，15:40 清场。", "雪服可在雪场大厅租萨洛蒙（约 ¥200）或提前美团外租送雪场门口。", "建议贴好足底暖宝宝，穿长筒滑雪袜和防水分指手套。"]}, {"id": "d2-2", "day": "D2", "time": "16:00 - 跨年", "name": "清河半岛室外温泉洗浴 · 跨年", "category": "温泉", "catColor": "#2E7D9B", "address": "沈北新区蒲南路 20 号 · 距雪场仅 25min", "lat": 41.9365, "lng": 123.4326, "status": "跨年高光", "statusType": "highlight", "cost": "门票+餐饮 AA", "transit": "🚗 跨年结束后返西塔亚朵酒店休息（约 35–40min）", "amapKeyword": "沈阳清河半岛温泉度假酒店", "audience": "both", "notes": ["距离东北亚雪场仅 25 分钟车程！滑完雪直接无缝衔接零下十几度的室外热汤 + 东北洗浴中心跨年仪式感。", "记得提前装好泳衣、换洗衣物和手机防水袋（拍雪景泡汤照绝美）。"]}, {"id": "d3-1", "day": "D3", "time": "08:30", "name": "小河沿早市", "category": "美食", "catColor": "#C06C52", "address": "沈河区万泉街 3 号（万泉公园西侧）", "lat": 41.7918, "lng": 123.481, "status": "元旦烟火气", "statusType": "info", "cost": "AA 约¥30/人", "transit": "🚗 约 40–50min → 东北亚滑雪场 / 棋盘山冰雪大世界", "amapKeyword": "沈阳小河沿早市", "audience": "both", "notes": ["新年第一天感受东北早市的热腾烟火气！牛肉火勺、羊杂汤、鸡蛋堡、粘豆包、冻梨通通便宜又好吃。", "早市人多地面易滑，穿防滑雪地靴，吃逛约 1 小时。"]}, {"id": "d3-2a", "day": "D3", "time": "10:00 - 14:00", "name": "冰雪二选一 · 方案 A：二刷东北亚滑雪场", "category": "冰雪二选一", "catColor": "#3A7D7C", "address": "沈北新区马刚乡沈阳国家森林公园内", "lat": 41.9715, "lng": 123.635, "status": "二选一 · 练活", "statusType": "optional", "cost": "免教练（仅雪票）", "amapKeyword": "沈阳东北亚国际滑雪场", "audience": "both", "notes": ["如果前一天滑得意犹未尽，元旦上午可以直接免教练二刷东北亚，自由练活出片！", "14:00 左右返程回市区。"], "transit": "🚗 14:00 返程约 50min → 15:00 回西塔酒店休整"}, {"id": "d3-2b", "day": "D3", "time": "10:00 - 14:00", "name": "冰雪二选一 · 方案 B：棋盘山冰雪大世界", "category": "冰雪二选一", "catColor": "#B06A4C", "address": "浑南区棋盘山风景区秀湖畔", "lat": 41.9345, "lng": 123.665, "status": "二选一 · 玩雪", "statusType": "optional", "cost": "按项目消费", "amapKeyword": "沈阳棋盘山冰雪大世界", "audience": "both", "notes": ["如果前一天滑雪累了，换个口味去棋盘山玩冰滑梯、冰车、雪圈和看巨型雪雕，零体力门槛超欢乐！"], "transit": "🚗 14:00 返程约 45min → 15:00 回西塔酒店休整"}, {"id": "d3-3-friend", "day": "D3", "time": "15:00 - 18:00", "name": "西塔午休补觉 / 韩系咖啡厅逛街", "category": "休闲", "catColor": "#7B8794", "address": "和平区西塔街商圈 & 亚朵酒店", "lat": 41.8058, "lng": 123.4048, "status": "自由时段", "statusType": "info", "cost": "—", "transit": "🚶 18:15 亚朵楼下西塔街碰头吃烤肉", "amapKeyword": "沈阳西塔街", "audience": "friend", "notes": ["连玩两天冰雪正好回酒店午休充电，或在西塔街找家韩系咖啡馆/甜品店坐坐、提前逛逛韩国小店。", "18:15 在酒店楼下集合冲西塔烤肉！"]}, {"id": "d3-4", "day": "D3", "time": "18:15", "name": "西塔烤肉 + 逛韩国超市", "category": "美食", "catColor": "#B06A4C", "address": "和平区西塔街（酒店楼下步行即达）", "lat": 41.8065, "lng": 123.4042, "status": "闭眼冲", "statusType": "highlight", "cost": "AA 约¥110–140", "transit": "🚶 步行 2min 回亚朵酒店打包行李", "amapKeyword": "沈阳西塔美食街", "audience": "both", "notes": ["住西塔的最大快乐！楼下吃顿顶配朝鲜族烤肉配冷面，再去韩国超市扫货零食、泡菜和米酒，明天返程厦航含托运随便买！"]}, {"id": "d4-1", "day": "D4", "time": "08:50", "name": "西塔亚朵退房带箱出发", "category": "酒店", "catColor": "#6B5B95", "address": "和平区西塔街 6 号", "lat": 41.8058, "lng": 123.4048, "status": "准点出发", "statusType": "info", "cost": "—", "transit": "🚕 打车约 30–35min → 辽宁省博物馆（一路向南顺路去机场）", "amapKeyword": "沈阳西塔美食街网红墙亚朵酒店", "audience": "both", "notes": ["08:50 退房带箱出发，去辽博顺路机场方向，不用再折返市区拿行李。"]}, {"id": "d4-2", "day": "D4", "time": "09:25 - 11:45", "name": "辽宁省博物馆（1F 免费寄箱）", "category": "景点", "catColor": "#5E7A65", "address": "浑南区智慧三街 157 号", "lat": 41.6783, "lng": 123.4603, "status": "12/25 预约免费", "statusType": "todo", "cost": "免费", "transit": "🚶 步行至博物馆旁商圈吃午饭（11:45–12:40）", "amapKeyword": "辽宁省博物馆", "audience": "both", "notes": ["新中国第一座博物馆，馆藏规格极高！记得提前预约 01/02 免费门票。", "1F 可免费寄存大行李箱，轻松逛展 2 小时后在旁边吃午饭。"]}, {"id": "d4-3", "day": "D4", "time": "12:45 → 14:45", "name": "桃仙国际机场 T3 · 返程杭州", "category": "航班", "catColor": "#5E7A65", "address": "厦航 MF8088 · 14:45 沈阳桃仙 T3 → 17:30 杭州萧山 T3", "lat": 41.6398, "lng": 123.4926, "status": "已订 · 含托运", "statusType": "booked", "cost": "打车约 ¥25", "transit": "✈️ 17:30 抵杭回家，01/03 周日在家休整", "amapKeyword": "沈阳桃仙国际机场T3航站楼", "audience": "both", "notes": ["12:45 吃完午饭打车 15 分钟直达桃仙 T3，时间宽裕不赶路。", "返程：01/02 厦航 MF8088（14:45 沈阳桃仙 T3 → 17:30 杭州萧山 T3，含托运）。"]}], "budget": [{"label": "沈阳西塔亚朵酒店（连住3晚）", "amount": 660, "tag": "已订 AA", "color": "#6B5B95", "desc": "12/30–01/02 和平区西塔街 6 号，AA 约 ¥660/人"}, {"label": "沈阳桃仙 T3 接机专车", "amount": 23, "tag": "已订 AA", "color": "#4A6A8A", "desc": "12/30 桃仙 T3 → 西塔亚朵（整车 ¥46，AA ¥23/人）"}, {"label": "往返机票 + 滑雪教练雪服 + 清河半岛温泉 + 餐饮门票 + 市内交通", "amount": 3516, "tag": "预计 AA", "color": "#3A7D7C", "desc": "含去返航班、东北亚滑雪(1v2教练+租服)、清河半岛跨年温泉、早市/烤肉/东北菜、故宫帅府票及 12/31–01/01 租车或约车 AA"}], "totalBudget": 4199, "budgetSubtitle": "2人同行 AA 均摊估算（已含已订亚朵 3 晚 ¥660 与接机 ¥23）", "packing": [{"group": "滑雪保暖穿搭建议", "badge": "零下实穿", "items": [{"id": "f1", "text": "速干保暖内衣裤（避免纯棉，滑雪出汗后易失温）"}, {"id": "f2", "text": "长筒加厚滑雪袜 × 2 双 + 防滑防水雪地靴（建议买大半码）"}, {"id": "f3", "text": "防水分指滑雪手套 + 日常触屏手套"}, {"id": "f4", "text": "加绒护耳帽 + 防风透气护脸面罩"}, {"id": "f5", "text": "防风暖裤 / 羽绒服（室外逛早市、故宫和老北市抗风）"}]}, {"group": "温泉 & 实用小物", "badge": "强烈建议带", "items": [{"id": "f6", "text": "泳衣 + 手机防水袋（12/31 清河半岛室外温泉跨年必备）"}, {"id": "f7", "text": "暖宝宝 + 足底暖贴（手机低温掉电快，可顺手带个充电宝）"}, {"id": "f8", "text": "雪服不用自带：东北亚大厅租萨洛蒙（约 ¥200）或美团外租送雪场门口"}, {"id": "f9", "text": "身份证 + 高保湿唇膏/护手霜（东北室内暖气非常干）"}]}], "reminders": [{"date": "2026-12-25", "display": "12/25（周五）10:00", "title": "预约博物馆 & 购买故宫帅府门票", "detail": "提前预约 01/02 辽宁省博物馆（免费），购买 12/30 沈阳故宫 + 张学良旧居门票。", "urgent": true}, {"date": "2026-12-28", "display": "12/28 前定夺", "title": "一起定 12/31–01/01 交通方案 & 雪服", "detail": "二选一：租车 2 天（AA 约 ¥255–390/人）或 约固定司机往返（AA 约 ¥180–230/人）；选好滑雪服租赁方式。", "urgent": false}]}</script>
+<script src="https://cdn.bootcdn.net/ajax/libs/leaflet/1.9.4/leaflet.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js';document.head.appendChild(s);"></script>
+<script>
+(function() {
+  const DATA = JSON.parse(document.getElementById('trip-data').textContent);
+  let activeDay = 'ALL';
+  let activeStopId = null;
+  let map = null;
+  let markerMap = {};
+  let routeLayers = [];
+  let markerGroup = null;
+
+  const dayColorMap = {};
+  DATA.days.forEach(d => dayColorMap[d.id] = d.color);
+
+  // LocalStorage for checklist
+  function loadChecks() {
+    try { return JSON.parse(localStorage.getItem(DATA.storageKey) || '{}'); }
+    catch (e) { return {}; }
+  }
+  function saveChecks(obj) {
+    try { localStorage.setItem(DATA.storageKey, JSON.stringify(obj)); }
+    catch (e) {}
+  }
+
+  // Render Day Pills
+  function renderDayBar() {
+    const bar = document.getElementById('dayBar');
+    let html = `<button class="day-pill ${activeDay === 'ALL' ? 'active' : ''}" data-day="ALL">总览 · 4天</button>`;
+    DATA.days.forEach(d => {
+      html += `<button class="day-pill ${activeDay === d.id ? 'active' : ''}" data-day="${d.id}">
+        <span class="dot" style="background:${d.color}"></span>${d.id} · ${d.date}
+      </button>`;
+    });
+    bar.innerHTML = html;
+    bar.querySelectorAll('.day-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeDay = btn.dataset.day;
+        renderDayBar();
+        renderItinerary();
+        updateMap();
+      });
+    });
+  }
+
+  // State for D3 冰雪二选一
+  let d3Choice = 'BOTH'; // 'BOTH' | 'A' | 'B'
+
+  function visibleStopsForDay(dayId) {
+    return DATA.stops.filter(s => {
+      if (s.day !== dayId) return false;
+      if (dayId === 'D3') {
+        if (d3Choice === 'A' && s.id === 'd3-2b') return false;
+        if (d3Choice === 'B' && s.id === 'd3-2a') return false;
+      }
+      return true;
+    });
+  }
+
+  // Render Itinerary Timeline
+  function renderItinerary() {
+    const container = document.getElementById('view-itinerary');
+    const daysToShow = activeDay === 'ALL' ? DATA.days : DATA.days.filter(d => d.id === activeDay);
+    let html = '';
+
+    daysToShow.forEach(day => {
+      const stops = visibleStopsForDay(day.id);
+      const d3Switcher = day.id === 'D3' ? `
+        <div style="display:flex;align-items:center;gap:6px;margin:-4px 0 11px;flex-wrap:wrap;">
+          <span style="font-size:11.5px;color:var(--text-muted);font-weight:600;">D3 冰雪二选一：</span>
+          <button class="day-pill ${d3Choice==='BOTH'?'active':''}" style="padding:4px 10px;font-size:11.5px;" data-d3-choice="BOTH">同时对比</button>
+          <button class="day-pill ${d3Choice==='A'?'active':''}" style="padding:4px 10px;font-size:11.5px;" data-d3-choice="A">方案A · 二刷东北亚</button>
+          <button class="day-pill ${d3Choice==='B'?'active':''}" style="padding:4px 10px;font-size:11.5px;" data-d3-choice="B">方案B · 棋盘山冰雪</button>
+        </div>` : '';
+      html += `<div class="day-block" data-day-block="${day.id}">
+        <div class="day-banner" style="background:${day.bg}">
+          <div class="day-banner-left">
+            <div class="day-tag-row">
+              <span class="day-badge" style="background:${day.color}">${day.id}</span>
+              <span class="day-date-text">${day.date} ${day.weekday}</span>
+            </div>
+            <div class="day-title-text">${day.title}</div>
+          </div>
+          <div class="day-weather">❄️ ${day.weather}</div>
+        </div>${d3Switcher}`;
+
+      stops.forEach((s, idx) => {
+        const statusCls = 'status-' + (s.statusType || 'info');
+        const amapUrl = `https://uri.amap.com/search?keyword=${encodeURIComponent(s.amapKeyword || s.name)}&city=沈阳`;
+        const isExpanded = activeDay !== 'ALL' && idx < 2;
+        html += `<div class="stop-wrapper">
+          <article class="stop-card ${isExpanded ? 'expanded' : ''} ${activeStopId === s.id ? 'focused' : ''}" id="card-${s.id}" data-stop-id="${s.id}">
+            <div class="stop-head">
+              <div class="pin-num" style="background:${day.color}">${idx + 1}</div>
+              <div class="stop-main">
+                <div class="stop-meta-top">
+                  <span class="stop-time">${s.time}</span>
+                  <span class="cat-tag" style="background:${s.catColor}">${s.category}</span>
+                  <span class="status-pill ${statusCls}">${s.status}</span>
+                </div>
+                <div class="stop-name">${s.name}</div>
+                <div class="stop-addr">${s.address}</div>
+              </div>
+            </div>
+            <div class="stop-foot">
+              <span class="stop-cost">${s.cost}</span>
+              <div class="stop-btns">
+                <a class="mini-link" href="${amapUrl}" target="_blank" rel="noopener" onclick="event.stopPropagation()">高德导航 ↗</a>
+                <button class="mini-toggle" data-toggle="${s.id}">攻略详情</button>
+              </div>
+            </div>
+            <div class="stop-notes">
+              <ul>${(s.notes || []).map(n => `<li>${n}</li>`).join('')}</ul>
+            </div>
+          </article>
+          ${s.transit ? `<div class="transit-row"><div class="transit-pill">${s.transit}</div></div>` : ''}
+        </div>`;
+      });
+      html += `</div>`;
+    });
+
+    container.innerHTML = html;
+
+    // Card click -> focus on map
+    container.querySelectorAll('.stop-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const sid = card.dataset.stopId;
+        focusStop(sid, false);
+      });
+    });
+
+    // Expand toggle
+    container.querySelectorAll('.mini-toggle').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const card = document.getElementById('card-' + btn.dataset.toggle);
+        if (card) card.classList.toggle('expanded');
+      });
+    });
+
+    // D3 choice switcher
+    container.querySelectorAll('[data-d3-choice]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        d3Choice = btn.dataset.d3Choice;
+        renderItinerary();
+        updateMap();
+      });
+    });
+  }
+
+  // Render Budget
+  function renderBudget() {
+    const el = document.getElementById('view-budget');
+    const total = DATA.totalBudget;
+    const bars = DATA.budget.map(b => {
+      const pct = Math.max(6, Math.round((b.amount / total) * 100));
+      return `<div style="width:${pct}%;background:${b.color}" title="${b.label}: ¥${b.amount}"></div>`;
+    }).join('');
+
+    const rows = DATA.budget.map(b => `
+      <div class="budget-row">
+        <div style="display:flex;gap:10px;align-items:flex-start;">
+          <span class="budget-dot" style="background:${b.color}"></span>
+          <div>
+            <div style="font-size:13.5px;font-weight:700;margin-bottom:2px;">${b.label}</div>
+            <div style="font-size:12px;color:var(--text-sec);line-height:1.45;">${b.desc}</div>
+          </div>
+        </div>
+        <div style="text-align:right;">
+          <div class="budget-amt">¥${b.amount.toLocaleString()}</div>
+          <div style="font-size:11px;color:var(--text-muted);">${b.tag}</div>
+        </div>
+      </div>
+    `).join('');
+
+    const subtitleText = DATA.budgetSubtitle;
+
+    el.innerHTML = `
+      <div class="budget-hero">
+        <div class="budget-hero-label">个人预计总预算（AA）</div>
+        <div class="budget-hero-num">¥${total.toLocaleString()}</div>
+        <div class="budget-hero-sub">${subtitleText}</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-title"><span>费用构成分布</span><span style="font-size:12px;color:var(--text-muted)">单位：元 / 人</span></div>
+        <div class="budget-bar-wrap">${bars}</div>
+        ${rows}
+      </div>
+    `;
+  }
+
+  // Render Checklist & Countdown Reminders
+  function renderChecklist() {
+    const el = document.getElementById('view-checklist');
+    const checks = loadChecks();
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const allItems = DATA.packing.flatMap(g => g.items);
+    const doneCount = allItems.filter(i => checks[i.id]).length;
+    const pct = allItems.length ? Math.round((doneCount / allItems.length) * 100) : 0;
+
+    const remindersHtml = DATA.reminders.map(r => {
+      const target = new Date(r.date + 'T00:00:00');
+      const diff = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+      let chip = diff > 0 ? `还有 ${diff} 天` : (diff === 0 ? '就是今天!' : '已过节点');
+      return `<div class="reminder-item ${r.urgent ? 'urgent' : ''}">
+        <div class="reminder-top">
+          <strong style="font-size:13px;">⏰ ${r.display}</strong>
+          <span class="countdown-chip">${chip}</span>
+        </div>
+        <div style="font-size:13.5px;font-weight:700;margin-bottom:3px;">${r.title}</div>
+        <div style="font-size:12px;color:var(--text-sec);line-height:1.5;">${r.detail}</div>
+      </div>`;
+    }).join('');
+
+    const groupsHtml = DATA.packing.map(g => `
+      <div class="check-group">
+        <div class="check-group-head">
+          <span>${g.group}</span>
+          <span class="meta-pill">${g.badge}</span>
+        </div>
+        ${g.items.map(it => `
+          <label class="check-item ${checks[it.id] ? 'done' : ''}">
+            <input type="checkbox" data-check-id="${it.id}" ${checks[it.id] ? 'checked' : ''} />
+            <span>${it.text}</span>
+          </label>
+        `).join('')}
+      </div>
+    `).join('');
+
+    el.innerHTML = `
+      <div style="font-size:13px;font-weight:700;color:var(--text-sec);margin:2px 0 8px;">关键时间节点提醒</div>
+      ${remindersHtml}
+      <div class="progress-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <strong style="font-size:14px;">行李与装备准备进度</strong>
+          <span style="font-size:13px;font-weight:700;color:var(--green);font-variant-numeric:tabular-nums;">${doneCount} / ${allItems.length} (${pct}%)</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+      </div>
+      ${groupsHtml}
+    `;
+
+    el.querySelectorAll('input[data-check-id]').forEach(inp => {
+      inp.addEventListener('change', () => {
+        const c = loadChecks();
+        c[inp.dataset.checkId] = inp.checked;
+        saveChecks(c);
+        renderChecklist();
+      });
+    });
+  }
+
+  // Map Initialization
+  function initMap() {
+    if (typeof L === 'undefined') {
+      showOfflineSvgMap();
+      return;
+    }
+    map = L.map('map', {
+      zoomControl: false,
+      attributionControl: false
+    }).setView([41.805, 123.455], 11);
+
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+    // AMap China-fast clean vector tiles (GCJ-02 aligned)
+    const amapLayer = L.tileLayer(
+      'https://webrd0{s}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scale=2&style=8&x={x}&y={y}&z={z}',
+      { subdomains: ['1', '2', '3', '4'], maxZoom: 18, minZoom: 9 }
+    );
+    amapLayer.addTo(map);
+    markerGroup = L.featureGroup().addTo(map);
+    updateMap();
+  }
+
+  function updateMap() {
+    const chip = document.getElementById('mapStatusChip');
+    if (activeDay === 'ALL') {
+      chip.textContent = '📍 沈阳全景 · 4天路线';
+    } else {
+      const d = DATA.days.find(x => x.id === activeDay);
+      chip.textContent = `📍 ${d.id} (${d.date}) · ${d.title}`;
+    }
+
+    if (!map) {
+      showOfflineSvgMap();
+      return;
+    }
+
+    markerGroup.clearLayers();
+    routeLayers.forEach(l => map.removeLayer(l));
+    routeLayers = [];
+    markerMap = {};
+
+    const daysToDraw = activeDay === 'ALL' ? DATA.days : DATA.days.filter(d => d.id === activeDay);
+    const boundsPoints = [];
+
+    daysToDraw.forEach(day => {
+      const stops = visibleStopsForDay(day.id);
+      const latlngs = [];
+
+      stops.forEach((s, idx) => {
+        // Slight jitter if identical coords (e.g. hotel multiple times) so markers stay clickable
+        const jitterLat = s.lat + (idx * 0.00025);
+        const jitterLng = s.lng + (idx * 0.00025);
+        latlngs.push([jitterLat, jitterLng]);
+        boundsPoints.push([jitterLat, jitterLng]);
+
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="custom-pin" id="pin-${s.id}" style="background:${day.color}"><span>${idx + 1}</span></div>`,
+          iconSize: [30, 30],
+          iconAnchor: [15, 30],
+          popupAnchor: [0, -28]
+        });
+
+        const amapUrl = `https://uri.amap.com/search?keyword=${encodeURIComponent(s.amapKeyword || s.name)}&city=沈阳`;
+        const popupHtml = `<div class="popup-box">
+          <div class="popup-day" style="color:${day.color}">${day.id} · ${s.time} · ${s.category}</div>
+          <div class="popup-title">${s.name}</div>
+          <div class="popup-sub">${s.address}</div>
+          <a class="popup-nav" href="${amapUrl}" target="_blank" rel="noopener">打开高德导航 ↗</a>
+        </div>`;
+
+        const marker = L.marker([jitterLat, jitterLng], { icon }).bindPopup(popupHtml);
+        marker.on('click', () => focusStop(s.id, true));
+        marker.addTo(markerGroup);
+        markerMap[s.id] = marker;
+      });
+
+      if (latlngs.length > 1) {
+        const poly = L.polyline(latlngs, {
+          color: day.color,
+          weight: activeDay === 'ALL' ? 3 : 4,
+          opacity: activeDay === 'ALL' ? 0.65 : 0.88,
+          dashArray: '7, 7'
+        }).addTo(map);
+        routeLayers.push(poly);
+      }
+    });
+
+    if (boundsPoints.length) {
+      map.fitBounds(L.latLngBounds(boundsPoints), { padding: [46, 46], maxZoom: 14 });
+    }
+  }
+
+  function focusStop(stopId, scrollToCard) {
+    activeStopId = stopId;
+    document.querySelectorAll('.stop-card.focused').forEach(el => el.classList.remove('focused'));
+    document.querySelectorAll('.custom-pin.active').forEach(el => el.classList.remove('active'));
+
+    const card = document.getElementById('card-' + stopId);
+    if (card) {
+      card.classList.add('focused');
+      card.classList.add('expanded');
+      if (scrollToCard) {
+        // Switch to itinerary tab if not active
+        switchTab('itinerary');
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    const marker = markerMap[stopId];
+    if (marker && map) {
+      const ll = marker.getLatLng();
+      map.flyTo(ll, Math.max(map.getZoom(), 13), { duration: 0.55 });
+      marker.openPopup();
+      const pinEl = document.getElementById('pin-' + stopId);
+      if (pinEl) pinEl.classList.add('active');
+    }
+  }
+
+  function showOfflineSvgMap() {
+    document.getElementById('map').style.display = 'none';
+    const wrap = document.getElementById('offlineMap');
+    wrap.style.display = 'flex';
+    const svg = document.getElementById('offlineSvg');
+    const stops = activeDay === 'ALL' ? DATA.stops : DATA.stops.filter(s => s.day === activeDay);
+    const lats = stops.map(s => s.lat), lngs = stops.map(s => s.lng);
+    const minLat = Math.min(...lats) - 0.02, maxLat = Math.max(...lats) + 0.02;
+    const minLng = Math.min(...lngs) - 0.03, maxLng = Math.max(...lngs) + 0.03;
+    const proj = (lat, lng) => [
+      50 + ((lng - minLng) / (maxLng - minLng || 1)) * 500,
+      370 - ((lat - minLat) / (maxLat - minLat || 1)) * 320
+    ];
+    let out = '';
+    const days = activeDay === 'ALL' ? DATA.days : DATA.days.filter(d => d.id === activeDay);
+    days.forEach(d => {
+      const ds = stops.filter(s => s.day === d.id);
+      const pts = ds.map(s => proj(s.lat, s.lng));
+      if (pts.length > 1) {
+        out += `<polyline fill="none" stroke="${d.color}" stroke-width="2.5" stroke-dasharray="6,5" points="${pts.map(p => p.join(',')).join(' ')}" />`;
+      }
+      ds.forEach((s, i) => {
+        const [x, y] = pts[i];
+        out += `<circle cx="${x}" cy="${y}" r="10" fill="${d.color}" stroke="#fff" stroke-width="2" />
+          <text x="${x}" y="${y + 4}" text-anchor="middle" fill="#fff" font-size="10" font-weight="700">${i + 1}</text>
+          <text x="${x + 13}" y="${y + 4}" fill="#1B212A" font-size="10.5" font-weight="600">${s.name.slice(0, 10)}</text>`;
+      });
+    });
+    svg.innerHTML = out;
+  }
+
+  function switchTab(tabName) {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
+    document.querySelectorAll('.view-section').forEach(v => v.classList.toggle('active', v.id === 'view-' + tabName));
+    document.getElementById('dayBar').style.display = tabName === 'itinerary' ? 'flex' : 'none';
+  }
+
+  // Events
+  document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.addEventListener('click', () => switchTab(tab.dataset.tab));
+  });
+
+  document.getElementById('fitBoundsBtn').addEventListener('click', () => updateMap());
+
+  document.getElementById('toggleMapSizeBtn').addEventListener('click', (e) => {
+    const wrap = document.getElementById('mapWrap');
+    const expanded = wrap.classList.toggle('expanded');
+    e.target.textContent = expanded ? '收起地图' : '展开地图';
+    setTimeout(() => { if (map) map.invalidateSize(); }, 280);
+  });
+
+  // Boot (wait slightly if fallback Leaflet script is loading)
+  renderDayBar();
+  renderItinerary();
+  renderBudget();
+  renderChecklist();
+  if (typeof L !== 'undefined') {
+    initMap();
+  } else {
+    setTimeout(initMap, 800);
+  }
+})();
+</script>
+</body>
+</html>
