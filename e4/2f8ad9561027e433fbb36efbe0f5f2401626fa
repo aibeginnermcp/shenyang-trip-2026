@@ -1,0 +1,23 @@
+friend.html
+  s_92fdb2164779b3::t_de9b007be5c2d2 1063,1135
+index.html
+  s_92fdb2164779b3::t_b457defacc7147 1063,1135
+joey.html
+  s_92fdb2164779b3::t_701215da3eb4cd 1063,1135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.8.3",
+  "base_commit_sha": "e42f8ad9561027e433fbb36efbe0f5f2401626fa",
+  "prompts": {},
+  "sessions": {
+    "s_92fdb2164779b3": {
+      "agent_id": {
+        "tool": "antigravity",
+        "id": "7310c78d-a737-4feb-8d14-aff028786c38",
+        "model": "gemini-4-neon-medium"
+      },
+      "human_author": "joey <yijia.jyj@antgroup.com>"
+    }
+  }
+}
